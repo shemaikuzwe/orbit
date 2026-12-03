@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import type { Project } from "@/lib/workspace";
 import { UserMenu } from "./user-menu";
 
-export type Page = "inbox" | "my-issues" | "issues" | "projects";
+export type Page = "inbox" | "my-issues" | "issues" | "projects" | "settings";
 
 function useSyncStatus() {
   const { database } = getSync();
@@ -78,6 +78,7 @@ export function Sidebar({
   onCreateIssue,
   onCreateProject,
   onSignOut,
+  onSettings,
 }: {
   open: boolean;
   teamName: string;
@@ -92,6 +93,7 @@ export function Sidebar({
   onCreateIssue: () => void;
   onCreateProject: () => void;
   onSignOut: () => Promise<void>;
+  onSettings: () => void;
 }) {
   const sync = useSyncStatus();
   return (
@@ -199,6 +201,7 @@ export function Sidebar({
           id={user.id}
           name={user.name}
           onSignOut={onSignOut}
+          onSettings={onSettings}
           signingOut={signingOut}
         />
       </div>

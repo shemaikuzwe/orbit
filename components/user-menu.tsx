@@ -1,6 +1,6 @@
 "use client";
 import { useTheme } from "next-themes";
-import { LogOut, Monitor, Moon, Sun } from "lucide-react";
+import { LogOut, Monitor, Moon, Settings, Sun } from "lucide-react";
 import { Avatar } from "./issue-meta";
 import {
   DropdownMenu,
@@ -23,11 +23,13 @@ export function UserMenu({
   id,
   name,
   onSignOut,
+  onSettings,
   signingOut,
 }: {
   id: string;
   name: string;
   onSignOut: () => Promise<void>;
+  onSettings: () => void;
   signingOut: boolean;
 }) {
   const { theme, setTheme } = useTheme();
@@ -42,6 +44,10 @@ export function UserMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" side="top" className="w-48">
         <DropdownMenuLabel className="truncate">{name}</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={onSettings}>
+          <Settings /> Settings
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
           Theme

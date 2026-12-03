@@ -29,13 +29,17 @@ const departedMember = z.object({
 export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: "pg", schema }),
   hooks: {
-    // Better Auth 1.7's leave endpoint bypasses organization member hooks.
     after: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== "/organization/leave") return;
       const result = departedMember.safeParse(ctx.context.returned);
       if (result.success)
         await unassignIssues(result.data.userId, result.data.organizationId);
     }),
+  },
+  account: {
+    accountLinking: {
+      trustedProviders: ["google", "github", "apple", "gitlab", "email-password"],
+    },
   },
   // Keep auth IDs as text for sync foreign keys while generating UUID values.
   advanced: { database: { generateId: () => randomUUID() } },

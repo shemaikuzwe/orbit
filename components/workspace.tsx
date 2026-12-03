@@ -32,6 +32,7 @@ import IssueViews, { EmptyState } from "./issue-views";
 import ProjectDialog from "./project-dialog";
 import ProjectsTable from "./projects-table";
 import { issueOptions } from "./property-select";
+import Settings from "./settings";
 import { Sidebar, type Page } from "./sidebar";
 
 const isTyping = (target: EventTarget | null) =>
@@ -126,6 +127,7 @@ export default function Workspace({
       if (e.defaultPrevented || isTyping(e.target)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (creating || projectDialog || palette) return;
+      if (page === "settings") return;
       const previous = lastKey.current;
       lastKey.current = { key: e.key, at: Date.now() };
       if (previous.key === "g" && Date.now() - previous.at < 1000) {
@@ -176,12 +178,14 @@ export default function Workspace({
     "my-issues": "My issues",
     issues: project?.name ?? "All issues",
     projects: "Projects",
+    settings: "Settings",
   }[page];
   const count = {
     inbox: unread.length,
     "my-issues": visible.length,
     issues: visible.length,
     projects: state.projects.length,
+    settings: 0,
   }[page];
   const commands: Command[] = [
     {
@@ -269,6 +273,7 @@ export default function Workspace({
         onCreateIssue={() => createIssue()}
         onCreateProject={() => setProjectDialog(true)}
         onSignOut={onSignOut}
+        onSettings={() => navigate("settings")}
       />
       {sidebar && (
         <div
@@ -278,7 +283,12 @@ export default function Workspace({
         />
       )}
       <main className="ml-[220px] flex min-w-0 flex-1 flex-col max-[700px]:ml-0">
-        <header className="flex h-[38px] shrink-0 items-center gap-2 border-b px-4">
+        <header
+          className={cn(
+            "flex min-h-[54px] shrink-0 items-center gap-2 border-b px-4 py-3",
+            page === "settings" && "min-[701px]:hidden",
+          )}
+        >
           <button
             type="button"
             className="grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-hover min-[701px]:hidden"
@@ -287,66 +297,70 @@ export default function Workspace({
           >
             <PanelLeft size={16} />
           </button>
-          {project && (
-            <i
-              className="size-2.5 rounded-[3px]"
-              style={{ background: project.color }}
-            />
-          )}
-          <h1 className="truncate text-[13px] font-semibold">{title}</h1>
-          <span className="text-xs text-muted-foreground tabular-nums">
-            {count}
-          </span>
-          {onIssuePage && (
-            <div className="ml-2 flex rounded-md border p-px text-xs">
-              {(["board", "list"] as const).map((v) => (
-                <button
-                  type="button"
-                  key={v}
-                  aria-pressed={view === v}
-                  className={cn(
-                    "flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 text-muted-foreground capitalize",
-                    view === v &&
-                      "bg-card text-foreground shadow-[0_0_0_1px_var(--input)]",
-                  )}
-                  onClick={() => setView(v)}
-                >
-                  {v === "board" ? (
-                    <LayoutGrid size={12} />
-                  ) : (
-                    <List size={12} />
-                  )}
-                  <span className="max-sm:hidden">{v}</span>
-                </button>
-              ))}
-            </div>
-          )}
-          <span className="flex-1" />
-          {page === "inbox" && unread.length > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-7 text-xs"
-              onClick={() =>
-                void persist(() => state.markRead(unread.map((n) => n.id)))
-              }
-            >
-              Mark all read
-            </Button>
-          )}
-          {page !== "inbox" && (
-            <Button
-              size="sm"
-              className="h-7 text-xs"
-              onClick={() =>
-                page === "projects" ? setProjectDialog(true) : createIssue()
-              }
-            >
-              <Plus size={13} />
-              <span className="max-sm:hidden">
-                {page === "projects" ? "New project" : "New issue"}
+          {page !== "settings" && (
+            <>
+              {project && (
+                <i
+                  className="size-2.5 rounded-[3px]"
+                  style={{ background: project.color }}
+                />
+              )}
+              <h1 className="truncate text-[13px] font-semibold">{title}</h1>
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {count}
               </span>
-            </Button>
+              {onIssuePage && (
+                <div className="ml-2 flex rounded-md border p-px text-xs">
+                  {(["board", "list"] as const).map((v) => (
+                    <button
+                      type="button"
+                      key={v}
+                      aria-pressed={view === v}
+                      className={cn(
+                        "flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 text-muted-foreground capitalize",
+                        view === v &&
+                          "bg-card text-foreground shadow-[0_0_0_1px_var(--input)]",
+                      )}
+                      onClick={() => setView(v)}
+                    >
+                      {v === "board" ? (
+                        <LayoutGrid size={12} />
+                      ) : (
+                        <List size={12} />
+                      )}
+                      <span className="max-sm:hidden">{v}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              <span className="flex-1" />
+              {page === "inbox" && unread.length > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 text-xs"
+                  onClick={() =>
+                    void persist(() => state.markRead(unread.map((n) => n.id)))
+                  }
+                >
+                  Mark all read
+                </Button>
+              )}
+              {page !== "inbox" && (
+                <Button
+                  size="sm"
+                  className="h-7 text-xs"
+                  onClick={() =>
+                    page === "projects" ? setProjectDialog(true) : createIssue()
+                  }
+                >
+                  <Plus size={13} />
+                  <span className="max-sm:hidden">
+                    {page === "projects" ? "New project" : "New issue"}
+                  </span>
+                </Button>
+              )}
+            </>
           )}
         </header>
         {onIssuePage && state.issues.length > 0 && (
@@ -365,7 +379,9 @@ export default function Workspace({
         )}
         <div className="flex min-h-0 flex-1">
           <div className="flex min-w-0 flex-1 flex-col overflow-auto">
-            {page === "inbox" ? (
+            {page === "settings" ? (
+              <Settings />
+            ) : page === "inbox" ? (
               <Inbox
                 notifications={state.notifications}
                 issues={state.issues}
@@ -400,7 +416,7 @@ export default function Workspace({
               />
             )}
           </div>
-          {selected && (
+          {page !== "settings" && selected && (
             <IssuePanel
               key={selected.id}
               issue={selected}
