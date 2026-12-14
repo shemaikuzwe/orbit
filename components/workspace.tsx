@@ -57,6 +57,7 @@ export default function Workspace({
   const [view, setView] = useState<"board" | "list">("board");
   const [filters, setFilters] = useState<Filters>(noFilters);
   const [selectedId, setSelectedId] = useState("");
+  const [wide, setWide] = useState(false);
   const [creating, setCreating] = useState<Issue | null>(null);
   const [projectDialog, setProjectDialog] = useState(false);
   const [palette, setPalette] = useState(false);
@@ -66,6 +67,7 @@ export default function Workspace({
 
   const project = state.projects.find((p) => p.id === projectId);
   const selected = state.issues.find((i) => i.id === selectedId);
+  const expanded = wide && !!selected;
   const unread = state.notifications.filter((n) => !n.read_at);
   const mine = state.issues.filter((i) => i.assignee === user.id);
   const scoped =
@@ -113,6 +115,7 @@ export default function Workspace({
     setPage(next);
     setProjectId(id);
     setFilters(noFilters);
+    setWide(false); // otherwise the wide issue would cover the new page
     setSidebar(false);
   }
 
@@ -309,7 +312,7 @@ export default function Workspace({
               <span className="text-xs text-muted-foreground tabular-nums">
                 {count}
               </span>
-              {onIssuePage && (
+              {onIssuePage && !expanded && (
                 <div className="ml-2 flex rounded-md border p-px text-xs">
                   {(["board", "list"] as const).map((v) => (
                     <button
@@ -363,7 +366,7 @@ export default function Workspace({
             </>
           )}
         </header>
-        {onIssuePage && state.issues.length > 0 && (
+        {onIssuePage && !expanded && state.issues.length > 0 && (
           <FilterBar
             filters={filters}
             options={options}
@@ -377,8 +380,14 @@ export default function Workspace({
             onChange={setFilters}
           />
         )}
-        <div className="flex min-h-0 flex-1">
-          <div className="flex min-w-0 flex-1 flex-col overflow-auto">
+        <div className="relative flex min-h-0 flex-1">
+          {/* Invisible rather than unmounted, so the list keeps its scroll. */}
+          <div
+            className={cn(
+              "flex min-w-0 flex-1 flex-col overflow-auto",
+              expanded && "invisible",
+            )}
+          >
             {page === "settings" ? (
               <Settings />
             ) : page === "inbox" ? (
@@ -424,6 +433,8 @@ export default function Workspace({
               members={state.members}
               projects={state.projects}
               saving={saving}
+              wide={wide}
+              onToggleWide={() => setWide(!wide)}
               onSave={(issue) => void persist(() => state.saveIssue(issue))}
               onDelete={() =>
                 void persist(async () => {

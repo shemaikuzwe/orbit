@@ -7,6 +7,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useSession } from "@/components/session-provider";
 import { authClient } from "@/lib/auth-client";
+import { cacheWorkspace } from "@/lib/offline";
 import { initializeSync, signOut, type WorkspaceSync } from "@/lib/sync";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -167,6 +168,11 @@ export default function WorkspaceGate() {
       cancelled = true;
     };
   }, [userId, attempt]);
+  useEffect(() => {
+    cacheWorkspace().catch((error: unknown) =>
+      console.error("Offline support unavailable", error),
+    );
+  }, [userId]);
 
   return (
     <>

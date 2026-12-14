@@ -241,11 +241,15 @@ export function initializeSync(userId: string): Promise<WorkspaceSync> {
 }
 
 export async function signOut() {
+  if (!navigator.onLine) throw new Error("Connect to the internet to sign out");
   await initialization;
-  if (sync) await sync.database.disconnectAndClear();
-  initialization = undefined;
+  // End the session first: if this fails, unsynced local changes are kept.
   const result = await authClient.signOut();
   if (result.error) throw new Error(result.error.message || "Sign out failed");
+  // The service worker's offline page contains the session.
+  if ("caches" in window) await caches.delete("orbit");
+  if (sync) await sync.database.disconnectAndClear();
+  initialization = undefined;
   localStorage.removeItem("orbit-user");
 }
 

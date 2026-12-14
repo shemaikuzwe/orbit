@@ -1,6 +1,13 @@
 "use client";
 import { useState } from "react";
-import { MoreHorizontal, Plus, Trash2, X } from "lucide-react";
+import {
+  Maximize2,
+  Minimize2,
+  MoreHorizontal,
+  Plus,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -10,7 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
 import { useIssueActivity, type WorkspaceMember } from "@/lib/use-workspace";
-import { timeAgo } from "@/lib/utils";
+import { cn, timeAgo } from "@/lib/utils";
 import type { Issue, Project } from "@/lib/workspace";
 import { StatusIcon } from "./issue-icons";
 import { Avatar } from "./issue-meta";
@@ -53,6 +60,8 @@ export default function IssuePanel({
   members,
   projects,
   saving,
+  wide,
+  onToggleWide,
   onSave,
   onDelete,
   onClose,
@@ -65,6 +74,8 @@ export default function IssuePanel({
   members: WorkspaceMember[];
   projects: Project[];
   saving: boolean;
+  wide: boolean;
+  onToggleWide: () => void;
   onSave: (issue: Issue) => void;
   onDelete: () => void;
   onClose: () => void;
@@ -94,7 +105,10 @@ export default function IssuePanel({
   return (
     <aside
       aria-label="Issue details"
-      className="flex w-[440px] shrink-0 flex-col overflow-y-auto border-l bg-background max-xl:w-[380px] max-[900px]:fixed max-[900px]:inset-0 max-[900px]:z-30 max-[900px]:w-auto"
+      className={cn(
+        "flex shrink-0 flex-col overflow-y-auto bg-background max-[900px]:fixed max-[900px]:inset-0 max-[900px]:z-30 max-[900px]:w-auto",
+        wide ? "absolute inset-0" : "w-[440px] border-l max-xl:w-[380px]",
+      )}
     >
       <header className="sticky top-0 z-1 flex h-[38px] shrink-0 items-center gap-2 border-b bg-background px-4 text-xs text-muted-foreground">
         {project && (
@@ -132,6 +146,16 @@ export default function IssuePanel({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        {/* Below 900px the panel already fills the screen. */}
+        <button
+          type="button"
+          aria-label={wide ? "Exit wide view" : "Open in wide view"}
+          title={wide ? "Exit wide view" : "Open in wide view"}
+          className="grid size-7 place-items-center rounded-md hover:bg-hover hover:text-foreground max-[900px]:hidden"
+          onClick={onToggleWide}
+        >
+          {wide ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+        </button>
         <button
           type="button"
           aria-label="Close issue"
@@ -143,7 +167,12 @@ export default function IssuePanel({
         </button>
       </header>
 
-      <div className="flex flex-col gap-4 p-4">
+      <div
+        className={cn(
+          "flex flex-col gap-4 p-4",
+          wide && "mx-auto w-full max-w-3xl min-[901px]:py-8",
+        )}
+      >
         {parent && (
           <button
             type="button"
