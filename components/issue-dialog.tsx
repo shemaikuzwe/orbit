@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import type { Issue, Project } from "@/lib/workspace";
 import type { WorkspaceMember } from "@/lib/use-workspace";
+import Editor from "./editor";
 import { issueOptions, PropertySelect } from "./property-select";
 
 /** Creates an issue. Existing issues are edited in the side panel. */
@@ -31,6 +32,7 @@ export default function IssueDialog({
   onSave: (issue: Issue) => void;
 }) {
   const [issue, setIssue] = useState(initial);
+  const formRef = useRef<HTMLFormElement>(null);
   const options = issueOptions(members, projects);
   const set = (patch: Partial<Issue>) => setIssue({ ...issue, ...patch });
   const pill = "h-7 border border-input px-2";
@@ -46,6 +48,7 @@ export default function IssueDialog({
           Describe the issue and set its properties.
         </DialogDescription>
         <form
+          ref={formRef}
           aria-busy={pending}
           onSubmit={(e) => {
             e.preventDefault();
@@ -53,7 +56,12 @@ export default function IssueDialog({
               onSave({ ...issue, title: issue.title.trim() });
           }}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey))
+            // The description editor submits Mod-Enter itself and marks the event handled.
+            if (
+              e.key === "Enter" &&
+              (e.metaKey || e.ctrlKey) &&
+              !e.defaultPrevented
+            )
               e.currentTarget.requestSubmit();
           }}
         >
@@ -88,12 +96,15 @@ export default function IssueDialog({
               autoFocus
               maxLength={180}
             />
-            <textarea
-              className="field-sizing-content mt-1 min-h-24 w-full resize-none bg-transparent text-[13px] leading-relaxed outline-none placeholder:text-faint-foreground"
+            <Editor
+              className="mt-1 min-h-24 w-full text-[13px] leading-relaxed"
               aria-label="Issue description"
               placeholder="Add a description…"
               value={issue.description}
-              onChange={(e) => set({ description: e.target.value })}
+              onChange={(description) =>
+                setIssue((prev) => ({ ...prev, description }))
+              }
+              onSubmit={() => formRef.current?.requestSubmit()}
             />
             <fieldset disabled={pending} className="flex flex-wrap gap-1.5">
               <PropertySelect

@@ -15,7 +15,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Textarea } from "@/components/ui/textarea";
+import Editor from "./editor";
 import { useIssueActivity, type WorkspaceMember } from "@/lib/use-workspace";
 import { cn, timeAgo } from "@/lib/utils";
 import type { Issue, Project } from "@/lib/workspace";
@@ -86,6 +86,7 @@ export default function IssuePanel({
   const [title, setTitle] = useState(issue.title);
   const [description, setDescription] = useState(issue.description);
   const [comment, setComment] = useState("");
+  const [commentKey, setCommentKey] = useState(0);
   const activity = useIssueActivity(issue.id);
   const options = issueOptions(members, projects);
   const project = projects.find((p) => p.id === issue.projectId);
@@ -97,8 +98,9 @@ export default function IssuePanel({
 
   async function submitComment() {
     const body = comment.trim();
-    if (!body) return;
+    if (!body || body.length > 5000) return;
     setComment("");
+    setCommentKey((key) => key + 1);
     await onComment(body);
   }
 
@@ -200,12 +202,12 @@ export default function IssuePanel({
               else setTitle(issue.title);
             }}
           />
-          <textarea
+          <Editor
             aria-label="Issue description"
             placeholder="Add a description…"
-            className="field-sizing-content mt-1 min-h-14 w-full resize-none bg-transparent text-[13px] leading-relaxed text-soft-foreground outline-none placeholder:text-faint-foreground"
+            className="mt-1 min-h-14 w-full text-[13px] leading-relaxed text-soft-foreground"
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={setDescription}
             onBlur={() => {
               if (description !== issue.description) save({ description });
             }}
@@ -338,9 +340,11 @@ export default function IssuePanel({
                     {timeAgo(item.created_at)}
                   </span>
                 </div>
-                <p className="text-[13px] leading-relaxed whitespace-pre-wrap">
-                  {item.body}
-                </p>
+                <Editor
+                  value={item.body}
+                  editable={false}
+                  className="text-[13px] leading-relaxed"
+                />
               </article>
             ),
           )}
@@ -351,22 +355,21 @@ export default function IssuePanel({
               void submitComment();
             }}
           >
-            <Textarea
+            <Editor
+              key={commentKey}
               aria-label="Comment"
               placeholder="Leave a comment…"
-              className="field-sizing-content min-h-16 resize-none border-0 bg-transparent text-[13px] shadow-none focus-visible:ring-0 dark:bg-transparent"
+              className="min-h-16 w-full px-3 py-2 text-[13px]"
               value={comment}
-              maxLength={5000}
-              onChange={(e) => setComment(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                  e.preventDefault();
-                  void submitComment();
-                }
-              }}
+              onChange={setComment}
+              onSubmit={() => void submitComment()}
             />
             <div className="flex justify-end p-2 pt-0">
-              <Button size="sm" disabled={!comment.trim()} className="h-7">
+              <Button
+                size="sm"
+                disabled={!comment.trim() || comment.trim().length > 5000}
+                className="h-7"
+              >
                 Comment
               </Button>
             </div>
