@@ -1,5 +1,7 @@
 "use client";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -20,6 +22,7 @@ export default function ProjectDialog({
   onClose: () => void;
   onSave: (project: Project) => void;
 }) {
+  const [target, setTarget] = useState("");
   return (
     <Dialog
       open
@@ -89,10 +92,12 @@ export default function ProjectDialog({
             <div className="flex gap-5 [&>label:first-child]:flex-1">
               <label>
                 Target date
-                <Input
-                  className="h-auto rounded-[5px] border-input bg-background p-2.5 text-xs md:text-xs"
-                  type="date"
+                <DatePicker
+                  value={target}
+                  onChange={setTarget}
                   name="target"
+                  placeholder="Select date"
+                  className="h-auto w-full justify-start rounded-[5px] border border-input bg-background p-2.5 text-xs text-soft-foreground hover:bg-background"
                 />
               </label>
               <label>

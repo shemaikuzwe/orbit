@@ -50,6 +50,43 @@ export function EmptyState({ onCreate }: { onCreate: () => void }) {
   );
 }
 
+/** Header and board columns while the workspace opens; status columns are fixed. */
+export function BoardSkeleton() {
+  const bar = "animate-pulse rounded bg-muted";
+  return (
+    <main className="ml-[220px] flex min-w-0 flex-1 flex-col max-[700px]:ml-0">
+      <header className="flex min-h-[54px] shrink-0 items-center gap-2 border-b px-4 py-3">
+        <span className={cn(bar, "h-3.5 w-28")} />
+        <span className="flex-1" />
+        <Button size="sm" className="h-7 text-xs" disabled>
+          <Plus size={13} />
+          <span className="max-sm:hidden">New issue</span>
+        </Button>
+      </header>
+      <div className="grid flex-1 auto-cols-[minmax(240px,1fr)] grid-flow-col content-start gap-3 overflow-x-auto p-4">
+        {statuses.map((status, index) => (
+          <section className="min-w-0" key={status}>
+            <div className="mb-2 flex h-7 items-center gap-2 px-1 text-xs font-medium">
+              <StatusIcon status={status} />
+              <h2>{status}</h2>
+            </div>
+            {Array.from({ length: [3, 2, 2, 1][index] }, (_, card) => (
+              <div
+                key={card}
+                className="mb-1.5 rounded-lg border bg-card p-2.5"
+              >
+                <span className={cn(bar, "block h-3 w-12")} />
+                <span className={cn(bar, "mt-2 mb-2.5 block h-3.5 w-3/4")} />
+                <span className={cn(bar, "block h-3 w-16")} />
+              </div>
+            ))}
+          </section>
+        ))}
+      </div>
+    </main>
+  );
+}
+
 export default function IssueViews({
   view,
   members,

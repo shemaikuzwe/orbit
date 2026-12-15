@@ -1,6 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
+import {
+  parseAsBoolean,
+  parseAsString,
+  parseAsStringLiteral,
+  useQueryState,
+} from "nuqs";
 import { toast } from "sonner";
 import type { DropResult } from "@hello-pangea/dnd";
 import {
@@ -33,7 +39,7 @@ import ProjectDialog from "./project-dialog";
 import ProjectsTable from "./projects-table";
 import { issueOptions } from "./property-select";
 import Settings from "./settings";
-import { Sidebar, type Page } from "./sidebar";
+import { pages, Sidebar, type Page } from "./sidebar";
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
@@ -52,12 +58,30 @@ export default function Workspace({
 }) {
   const state = useWorkspace(teamId, user.id);
   const { resolvedTheme, setTheme } = useTheme();
-  const [page, setPage] = useState<Page>("issues");
-  const [projectId, setProjectId] = useState("");
-  const [view, setView] = useState<"board" | "list">("board");
+  // Navigation lives in the URL so it survives reloads and works with back/forward.
+  const [page, setPage] = useQueryState(
+    "page",
+    parseAsStringLiteral(pages)
+      .withDefault("issues")
+      .withOptions({ history: "push" }),
+  );
+  const [projectId, setProjectId] = useQueryState(
+    "project",
+    parseAsString.withDefault("").withOptions({ history: "push" }),
+  );
+  const [view, setView] = useQueryState(
+    "view",
+    parseAsStringLiteral(["board", "list"]).withDefault("board"),
+  );
+  const [selectedId, setSelectedId] = useQueryState(
+    "issue",
+    parseAsString.withDefault(""),
+  );
   const [filters, setFilters] = useState<Filters>(noFilters);
-  const [selectedId, setSelectedId] = useState("");
-  const [wide, setWide] = useState(false);
+  const [wide, setWide] = useQueryState(
+    "expanded",
+    parseAsBoolean.withDefault(false),
+  );
   const [creating, setCreating] = useState<Issue | null>(null);
   const [projectDialog, setProjectDialog] = useState(false);
   const [palette, setPalette] = useState(false);
@@ -115,6 +139,7 @@ export default function Workspace({
     setPage(next);
     setProjectId(id);
     setFilters(noFilters);
+    setSelectedId("");
     setWide(false); // otherwise the wide issue would cover the new page
     setSidebar(false);
   }

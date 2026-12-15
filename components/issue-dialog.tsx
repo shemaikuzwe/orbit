@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
   Dialog,
   DialogContent,
@@ -142,12 +143,10 @@ export default function IssueDialog({
                 options={options.label}
                 onChange={(label) => set({ label })}
               />
-              <input
-                type="date"
-                aria-label="Due date"
-                className={`${pill} rounded-md bg-transparent text-xs text-soft-foreground`}
+              <DatePicker
                 value={issue.dueDate}
-                onChange={(e) => set({ dueDate: e.target.value })}
+                onChange={(dueDate) => set({ dueDate })}
+                className={`${pill} bg-transparent text-soft-foreground`}
               />
             </fieldset>
           </div>

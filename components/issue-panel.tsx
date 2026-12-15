@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -242,12 +243,9 @@ export default function IssuePanel({
             />
           </Property>
           <Property label="Due">
-            <input
-              type="date"
-              aria-label="Due date"
-              className="h-7 min-w-0 rounded-md bg-transparent px-1.5 text-xs hover:bg-hover"
+            <DatePicker
               value={issue.dueDate}
-              onChange={(e) => save({ dueDate: e.target.value })}
+              onChange={(dueDate) => save({ dueDate })}
             />
           </Property>
           <Property label="Project">

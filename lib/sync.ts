@@ -230,7 +230,27 @@ export function initializeSync(userId: string): Promise<WorkspaceSync> {
       if (previousUser && previousUser !== userId)
         await sync.database.disconnectAndClear();
       localStorage.setItem("orbit-user", userId);
-      await sync.database.connect(connector);
+      // Local data is enough to render; only an empty database waits for the network.
+      const connecting = sync.database.connect(connector);
+      if (sync.database.currentStatus.hasSynced) {
+        connecting.catch((error: unknown) =>
+          console.error("Unable to connect to sync service", error),
+        );
+      } else {
+        await connecting;
+        await sync.database.waitForFirstSync();
+      }
+      // Load local rows before the board mounts, otherwise it flashes empty states.
+      await Promise.all(
+        [
+          sync.issues,
+          sync.projects,
+          sync.memberships,
+          sync.profiles,
+          sync.teams,
+          sync.notifications,
+        ].map((collection) => collection.preload()),
+      );
       return sync;
     });
   initialization = pending;

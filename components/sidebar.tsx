@@ -12,9 +12,29 @@ import {
 import { getSync } from "@/lib/sync";
 import { cn } from "@/lib/utils";
 import type { Project } from "@/lib/workspace";
+import { Avatar } from "./issue-meta";
 import { UserMenu } from "./user-menu";
 
-export type Page = "inbox" | "my-issues" | "issues" | "projects" | "settings";
+export const pages = [
+  "inbox",
+  "my-issues",
+  "issues",
+  "projects",
+  "settings",
+] as const;
+export type Page = (typeof pages)[number];
+
+// Shared by the sidebar and its loading skeleton.
+const navItems = [
+  { page: "inbox", label: "Inbox", icon: Inbox, count: "inbox" },
+  { page: "my-issues", label: "My issues", icon: CircleUser, count: "mine" },
+  { page: "issues", label: "All issues", icon: Layers, count: "all" },
+  { page: "projects", label: "Projects", icon: LayoutGrid },
+] as const;
+
+const frame =
+  "fixed inset-y-0 left-0 z-40 flex w-[220px] flex-col gap-0.5 border-r bg-sidebar px-2.5 py-3";
+const bar = "animate-pulse rounded bg-muted";
 
 function useSyncStatus() {
   const { database } = getSync();
@@ -41,7 +61,7 @@ function NavItem({
   icon: ReactNode;
   count?: number;
   children: ReactNode;
-  onClick: () => void;
+  onClick?: () => void;
 }) {
   return (
     <button
@@ -99,7 +119,7 @@ export function Sidebar({
   return (
     <aside
       className={cn(
-        "fixed inset-y-0 left-0 z-40 flex w-[220px] flex-col gap-0.5 border-r bg-sidebar px-2.5 py-3",
+        frame,
         "max-[700px]:shadow-[20px_0_50px_#0006]",
         !open && "max-[700px]:hidden",
       )}
@@ -130,37 +150,18 @@ export function Sidebar({
         <span className="flex-1 text-left">Search…</span>
         <kbd className="rounded-[3px] border px-1">⌘K</kbd>
       </button>
-      <NavItem
-        active={page === "inbox"}
-        icon={<Inbox size={15} />}
-        count={counts.inbox}
-        onClick={() => onNavigate("inbox")}
-      >
-        Inbox
-      </NavItem>
-      <NavItem
-        active={page === "my-issues"}
-        icon={<CircleUser size={15} />}
-        count={counts.mine}
-        onClick={() => onNavigate("my-issues")}
-      >
-        My issues
-      </NavItem>
-      <NavItem
-        active={page === "issues" && !projectId}
-        icon={<Layers size={15} />}
-        count={counts.all}
-        onClick={() => onNavigate("issues")}
-      >
-        All issues
-      </NavItem>
-      <NavItem
-        active={page === "projects"}
-        icon={<LayoutGrid size={15} />}
-        onClick={() => onNavigate("projects")}
-      >
-        Projects
-      </NavItem>
+      {navItems.map((item) => (
+        <NavItem
+          key={item.page}
+          // "All issues" is not active while a project is open.
+          active={page === item.page && !(item.page === "issues" && projectId)}
+          icon={<item.icon size={15} />}
+          count={"count" in item ? counts[item.count] : undefined}
+          onClick={() => onNavigate(item.page)}
+        >
+          {item.label}
+        </NavItem>
+      ))}
       <div className="mt-4 mb-1 flex items-center justify-between px-2 text-[11px] font-medium text-faint-foreground">
         Your projects
         <button
@@ -204,6 +205,52 @@ export function Sidebar({
           onSettings={onSettings}
           signingOut={signingOut}
         />
+      </div>
+    </aside>
+  );
+}
+
+/** Static navigation and the signed-in user, with bars for synced data. */
+export function SidebarSkeleton({
+  user,
+}: {
+  user: { id: string; name: string };
+}) {
+  return (
+    <aside className={cn(frame, "max-[700px]:hidden")}>
+      <div className="mb-2 flex h-7 items-center gap-2 px-1.5">
+        <span className={cn(bar, "size-[22px] rounded-md")} />
+        <span className={cn(bar, "h-3 w-24")} />
+      </div>
+      <div className="mb-2 flex h-7 items-center gap-2 rounded-md border bg-card px-2 text-[13px] text-muted-foreground">
+        <Search size={14} />
+        <span className="flex-1">Search…</span>
+        <kbd className="rounded-[3px] border px-1">⌘K</kbd>
+      </div>
+      {navItems.map((item) => (
+        <NavItem key={item.page} active={false} icon={<item.icon size={15} />}>
+          {item.label}
+        </NavItem>
+      ))}
+      <div className="mt-4 mb-1 px-2 text-[11px] font-medium text-faint-foreground">
+        Your projects
+      </div>
+      <div className="flex flex-1 flex-col gap-0.5">
+        {["w-24", "w-32", "w-20"].map((width) => (
+          <div key={width} className="flex h-7 items-center gap-2 px-2">
+            <span className={cn(bar, "size-2 rounded-[2px]")} />
+            <span className={cn(bar, "h-3", width)} />
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 border-t pt-2">
+        <div className="mb-1 flex h-4 items-center px-2">
+          <span className={cn(bar, "h-2.5 w-20")} />
+        </div>
+        <div className="flex h-8 items-center gap-2 px-2 text-[13px]">
+          <Avatar id={user.id} name={user.name} />
+          <span className="truncate">{user.name}</span>
+        </div>
       </div>
     </aside>
   );

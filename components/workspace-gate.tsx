@@ -11,25 +11,16 @@ import { cacheWorkspace } from "@/lib/offline";
 import { initializeSync, signOut, type WorkspaceSync } from "@/lib/sync";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { BoardSkeleton } from "./issue-views";
+import { SidebarSkeleton } from "./sidebar";
 import Workspace from "./workspace";
 
-function LoadingWorkspace() {
+function LoadingWorkspace({ user }: { user: { id: string; name: string } }) {
   return (
-    <div
-      role="status"
-      aria-label="Opening workspace"
-      className="flex min-h-dvh animate-pulse"
-    >
-      <div className="w-56 border-r bg-sidebar" />
-      <div className="flex-1 space-y-8 p-8">
-        <div className="h-8 w-48 rounded bg-muted" />
-        <div className="grid grid-cols-4 gap-5">
-          {[0, 1, 2, 3].map((column) => (
-            <div key={column} className="h-64 rounded-lg bg-muted" />
-          ))}
-        </div>
-        <span className="sr-only">Opening workspace…</span>
-      </div>
+    <div role="status" aria-label="Opening workspace" className="flex h-dvh">
+      <SidebarSkeleton user={user} />
+      <BoardSkeleton />
+      <span className="sr-only">Opening workspace…</span>
     </div>
   );
 }
@@ -79,7 +70,7 @@ function TeamWorkspace({
         signingOut={pending}
       />
     );
-  if (isLoading) return <LoadingWorkspace />;
+  if (isLoading) return <LoadingWorkspace user={{ id: userId, name }} />;
   return (
     <main className="grid min-h-dvh place-items-center p-6">
       <form
@@ -197,7 +188,7 @@ export default function WorkspaceGate() {
           </Button>
         </main>
       ) : (
-        <LoadingWorkspace />
+        <LoadingWorkspace user={session.user} />
       )}
     </>
   );
