@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { Loader2 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
@@ -32,7 +33,10 @@ function GoogleIcon() {
 
 export function SignIn() {
   const router = useRouter();
-  const [mode, setMode] = useState<"sign-in" | "sign-up">("sign-in");
+  const [mode, setMode] = useQueryState(
+    "mode",
+    parseAsStringLiteral(["sign-in", "sign-up"]).withDefault("sign-in"),
+  );
   const [pending, setPending] = useState<"" | "email" | "google">("");
   const [error, setError] = useState("");
   const signUp = mode === "sign-up";

@@ -50,7 +50,7 @@ function TeamWorkspace({
     setPending(true);
     try {
       await signOut();
-      router.replace("/sign-in");
+      router.replace("/landing");
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Unable to sign out",
