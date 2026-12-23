@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { DropResult } from "@hello-pangea/dnd";
-import { CircleUser, Inbox, Layers, LayoutGrid } from "lucide-react";
+import { CircleUser, Inbox, Layers, LayoutGrid, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { seedData } from "@/db/seed-data";
 import { statuses } from "@/lib/domain";
 import { cn } from "@/lib/utils";
@@ -28,6 +30,7 @@ const navItems = [
 export function LandingBoard({ signUpHref }: { signUpHref: string }) {
   const router = useRouter();
   const [issues, setIssues] = useState(sampleIssues);
+  const [view, setView] = useState<"board" | "list">("board");
   const [selectedId, setSelectedId] = useState("");
 
   function dragEnd({ draggableId, destination }: DropResult) {
@@ -44,10 +47,10 @@ export function LandingBoard({ signUpHref }: { signUpHref: string }) {
   }
 
   return (
-    <div className="mt-10 flex h-[430px] overflow-hidden rounded-xl border bg-background text-left text-[13px] leading-normal shadow-[0_30px_60px_-20px_#1a103a66] sm:h-[500px] lg:mt-16">
+    <div className="flex overflow-hidden rounded-xl border bg-background text-sm leading-normal shadow-[0_20px_60px_-10px_#150b3380]">
       <div
         aria-hidden
-        className="flex w-[190px] shrink-0 flex-col gap-0.5 border-r bg-sidebar px-2.5 py-3 text-soft-foreground max-lg:hidden"
+        className="flex w-[216px] shrink-0 flex-col gap-0.5 border-r bg-sidebar px-2.5 py-3 text-soft-foreground max-lg:hidden"
       >
         <div className="mb-2 flex items-center gap-2 px-1.5 font-semibold text-foreground">
           <span className="grid size-[22px] place-items-center rounded-md bg-primary text-xs text-primary-foreground">
@@ -84,15 +87,38 @@ export function LandingBoard({ signUpHref }: { signUpHref: string }) {
           Synced
         </div>
       </div>
-      <div className="flex min-w-0 flex-1 flex-col [&>div]:auto-cols-[minmax(196px,1fr)]">
+      <div className="flex min-w-0 flex-1 flex-col [&_h2]:text-sm [&_h3]:text-[15px] [&>div]:auto-cols-[minmax(196px,1fr)]">
         <div className="flex h-[52px] shrink-0 items-center gap-2 border-b px-4 font-semibold">
           All issues
           <span className="text-xs font-normal text-muted-foreground tabular-nums">
             {issues.length}
           </span>
+          <div className="ml-2 flex rounded-md border p-px text-xs font-normal">
+            {(["board", "list"] as const).map((option) => (
+              <button
+                type="button"
+                key={option}
+                aria-pressed={view === option}
+                className={cn(
+                  "rounded-[5px] px-2 py-0.5 text-muted-foreground capitalize",
+                  view === option &&
+                    "bg-card text-foreground shadow-[0_0_0_1px_var(--input)]",
+                )}
+                onClick={() => setView(option)}
+              >
+                {option}
+              </button>
+            ))}
+          </div>
+          <Button asChild size="sm" className="ml-auto h-7 text-xs">
+            <Link href={signUpHref}>
+              <Plus size={13} />
+              New issue
+            </Link>
+          </Button>
         </div>
         <IssueViews
-          view="board"
+          view={view}
           issues={issues}
           members={members}
           selectedId={selectedId}
