@@ -115,7 +115,7 @@ export function useSignOut() {
     mutationFn: signOut,
     onSuccess: () => {
       queryClient.clear();
-      router.replace("/sign-in");
+      router.replace("/landing");
       router.refresh();
     },
   });

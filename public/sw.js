@@ -24,7 +24,7 @@ async function cachePowerSync(cache) {
 
 async function cacheWorkspace() {
   const page = await fetch(PAGE);
-  // An expired session redirects to /sign-in, which must not be stored as the workspace.
+  // An expired session redirects to /landing, which must not be stored as the workspace.
   if (!page.ok || page.redirected) return;
   const cache = await caches.open(CACHE);
   const html = await page.clone().text();
