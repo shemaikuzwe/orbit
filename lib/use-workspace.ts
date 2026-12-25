@@ -49,8 +49,7 @@ export function useWorkspace(teamId: string, userId: string) {
       .from({ notification: sync.notifications })
       .where(({ notification }) => eq(notification.team_id, teamId)),
   );
-  const teamName = teams[0]?.name ?? "Workspace";
-  const key = teamKey(teamName);
+  const key = teamKey(teams[0]?.name ?? "Workspace");
   const ordered = [...rawIssues].sort((a, b) =>
     a.position < b.position
       ? -1
@@ -187,7 +186,6 @@ export function useWorkspace(teamId: string, userId: string) {
   }
 
   return {
-    teamName,
     issues,
     projects,
     members,

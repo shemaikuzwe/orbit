@@ -111,7 +111,7 @@ export default function WorkspaceGate() {
     cacheWorkspace().catch((error: unknown) =>
       console.error("Offline support unavailable", error),
     );
-  }, [userId]);
+  }, [userId, session.session.activeOrganizationId]);
 
   return (
     <>
