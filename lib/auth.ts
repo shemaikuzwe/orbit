@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import * as schema from "@/db/schema";
 import { jwt } from "better-auth/plugins/jwt";
@@ -21,6 +21,28 @@ async function unassignIssues(userId: string, organizationId: string) {
     );
 }
 
+export async function ensureWorkspace(userId: string): Promise<string> {
+  const [membership] = await db
+    .select({ workspaceId: schema.member.organizationId })
+    .from(schema.member)
+    .where(eq(schema.member.userId, userId))
+    .orderBy(asc(schema.member.createdAt))
+    .limit(1);
+  if (membership) return membership.workspaceId;
+  const [owner] = await db
+    .select({ name: schema.user.name })
+    .from(schema.user)
+    .where(eq(schema.user.id, userId));
+  const workspace = await auth.api.createOrganization({
+    body: {
+      name: `${owner.name}'s workspace`,
+      slug: `workspace-${randomUUID()}`,
+      userId,
+    },
+  });
+  return workspace.id;
+}
+
 const departedMember = z.object({
   userId: z.string(),
   organizationId: z.string(),
@@ -28,6 +50,17 @@ const departedMember = z.object({
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: "pg", schema }),
+  databaseHooks: {
+    session: {
+      create: {
+        before: async (session) => ({
+          data: {
+            activeOrganizationId: await ensureWorkspace(session.userId),
+          },
+        }),
+      },
+    },
+  },
   hooks: {
     after: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== "/organization/leave") return;

@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { createHash } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { generateNKeysBetween } from "fractional-indexing";
 
 async function seed() {
@@ -8,11 +8,9 @@ async function seed() {
   const password = "d432e9fa3cf0";
   const { db, pool } = await import("./index");
   try {
-    const { auth } = await import("../lib/auth");
-    const { organization, user, member, projects, issues } =
-      await import("./schema");
+    const { auth, ensureWorkspace } = await import("../lib/auth");
+    const { user, projects, issues } = await import("./schema");
     const { seedData } = await import("./seed-data");
-    const slug = "orbit-demo";
     const [existingUser] = await db
       .select()
       .from(user)
@@ -24,31 +22,11 @@ async function seed() {
           body: { name: "Demo User", email, password },
         })
       ).user;
-    const [existingTeam] = await db
-      .select()
-      .from(organization)
-      .where(eq(organization.slug, slug));
-    const team =
-      existingTeam ??
-      (await auth.api.createOrganization({
-        body: { name: "Orbit", slug, userId: demoUser.id },
-      }));
-    if (!team) throw new Error("Demo team creation failed");
-    const [membership] = await db
-      .select()
-      .from(member)
-      .where(
-        and(eq(member.organizationId, team.id), eq(member.userId, demoUser.id)),
-      );
-    if (!membership) {
-      throw new Error(
-        "Demo team belongs to another account; use its original SEED_EMAIL",
-      );
-    }
-    // UUIDs derived from the team and sample IDs make retries safe without resetting edits.
+    const workspaceId = await ensureWorkspace(demoUser.id);
+    // UUIDs derived from the workspace and sample IDs make retries safe without resetting edits.
     const seedId = (kind: string, id: string) => {
       const hash = createHash("sha256")
-        .update(`${team.id}:${kind}:${id}`)
+        .update(`${workspaceId}:${kind}:${id}`)
         .digest("hex");
       return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-8${hash.slice(13, 16)}-a${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
     };
@@ -70,7 +48,7 @@ async function seed() {
             color: project.color,
             target: project.target,
             health: project.health,
-            team_id: team.id,
+            team_id: workspaceId,
           })),
         )
         .onConflictDoNothing();
@@ -79,7 +57,7 @@ async function seed() {
         .values(
           seedData.issues.map((issue, index) => ({
             id: seedId("issue", issue.id),
-            team_id: team.id,
+            team_id: workspaceId,
             title: issue.title,
             description: issue.description,
             status: issue.status,
@@ -94,7 +72,7 @@ async function seed() {
         .onConflictDoNothing();
     });
     console.info(
-      `Seeded demo team for ${email}. Existing records were preserved.`,
+      `Seeded demo workspace for ${email}. Existing records were preserved.`,
     );
   } finally {
     await pool.end();

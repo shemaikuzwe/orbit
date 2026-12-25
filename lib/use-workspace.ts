@@ -87,7 +87,7 @@ export function useWorkspace(teamId: string, userId: string) {
   async function saveIssue(issue: Issue) {
     const existing = sync.issues.get(issue.id);
     if (existing && existing.team_id !== teamId)
-      throw new Error("Issue is not in this team");
+      throw new Error("Issue is not in this workspace");
     const last = ordered
       .filter((row) => row.status === issue.status && row.id !== issue.id)
       .at(-1);
@@ -120,13 +120,13 @@ export function useWorkspace(teamId: string, userId: string) {
 
   async function deleteIssue(id: string) {
     if (sync.issues.get(id)?.team_id !== teamId)
-      throw new Error("Issue is not in this team");
+      throw new Error("Issue is not in this workspace");
     await sync.issues.delete(id).when("settled");
   }
 
   async function moveIssue(id: string, status: Status, beforeId?: string) {
     if (sync.issues.get(id)?.team_id !== teamId)
-      throw new Error("Issue is not in this team");
+      throw new Error("Issue is not in this workspace");
     const destination = ordered.filter(
       (row) => row.status === status && row.id !== id,
     );
