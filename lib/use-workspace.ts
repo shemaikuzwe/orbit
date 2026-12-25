@@ -49,8 +49,7 @@ export function useWorkspace(teamId: string, userId: string) {
       .from({ notification: sync.notifications })
       .where(({ notification }) => eq(notification.team_id, teamId)),
   );
-  const teamName = teams[0]?.name ?? "Workspace";
-  const key = teamKey(teamName);
+  const key = teamKey(teams[0]?.name ?? "Workspace");
   const ordered = [...rawIssues].sort((a, b) =>
     a.position < b.position
       ? -1
@@ -87,7 +86,7 @@ export function useWorkspace(teamId: string, userId: string) {
   async function saveIssue(issue: Issue) {
     const existing = sync.issues.get(issue.id);
     if (existing && existing.team_id !== teamId)
-      throw new Error("Issue is not in this team");
+      throw new Error("Issue is not in this workspace");
     const last = ordered
       .filter((row) => row.status === issue.status && row.id !== issue.id)
       .at(-1);
@@ -120,13 +119,13 @@ export function useWorkspace(teamId: string, userId: string) {
 
   async function deleteIssue(id: string) {
     if (sync.issues.get(id)?.team_id !== teamId)
-      throw new Error("Issue is not in this team");
+      throw new Error("Issue is not in this workspace");
     await sync.issues.delete(id).when("settled");
   }
 
   async function moveIssue(id: string, status: Status, beforeId?: string) {
     if (sync.issues.get(id)?.team_id !== teamId)
-      throw new Error("Issue is not in this team");
+      throw new Error("Issue is not in this workspace");
     const destination = ordered.filter(
       (row) => row.status === status && row.id !== id,
     );
@@ -187,7 +186,6 @@ export function useWorkspace(teamId: string, userId: string) {
   }
 
   return {
-    teamName,
     issues,
     projects,
     members,

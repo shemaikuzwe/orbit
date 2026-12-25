@@ -66,7 +66,7 @@ async function requireMember(tx: Transaction, userId: string, teamId: string) {
     .select({ id: member.id })
     .from(member)
     .where(and(eq(member.userId, userId), eq(member.organizationId, teamId)));
-  if (!row) throw new CrudRejection("User must belong to the team");
+  if (!row) throw new CrudRejection("User must belong to the workspace");
 }
 
 async function requireIssue(tx: Transaction, id: string, teamId: string) {
@@ -74,7 +74,7 @@ async function requireIssue(tx: Transaction, id: string, teamId: string) {
     .select({ parent_id: issues.parent_id })
     .from(issues)
     .where(and(eq(issues.id, id), eq(issues.team_id, teamId)));
-  if (!row) throw new CrudRejection("Issue must belong to the team");
+  if (!row) throw new CrudRejection("Issue must belong to the workspace");
   return row;
 }
 
@@ -106,7 +106,7 @@ const issueConfig: TableConfig<typeof issueSchema> = {
           ),
         );
       if (!project)
-        throw new CrudRejection("Project must belong to the issue's team");
+        throw new CrudRejection("Project must belong to the issue's workspace");
     }
     if (data.assignee_id)
       await requireMember(tx, data.assignee_id, data.team_id);
@@ -235,7 +235,7 @@ async function write<S extends z.ZodObject>(
       .where(eq(table.id, op.id));
     const existing = row as z.infer<S> | undefined;
     if (row && !teamIds.includes(row.team_id))
-      throw new CrudRejection("No permission for this team");
+      throw new CrudRejection("No permission for this workspace");
 
     if (op.op === "DELETE") {
       if (row)
@@ -265,9 +265,9 @@ async function write<S extends z.ZodObject>(
       team_id: string;
     };
     if (!teamIds.includes(parsed.team_id))
-      throw new CrudRejection("No permission for the proposed team");
+      throw new CrudRejection("No permission for the proposed workspace");
     if (row && row.team_id !== parsed.team_id)
-      throw new CrudRejection("Changing a row's team is not allowed");
+      throw new CrudRejection("Changing a row's workspace is not allowed");
 
     const ctx = { tx: savepoint, userId };
     const server = (await config.prepare?.(ctx, parsed, existing)) ?? {};
@@ -292,7 +292,7 @@ async function write<S extends z.ZodObject>(
         })
         .returning({ id: table.id });
       if (written.length === 0)
-        throw new CrudRejection("No permission to change this row's team");
+        throw new CrudRejection("No permission to change this row's workspace");
     }
     await config.after?.(ctx, data, existing);
   });

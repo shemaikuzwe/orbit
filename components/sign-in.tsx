@@ -41,20 +41,6 @@ export function SignIn() {
   const [error, setError] = useState("");
   const signUp = mode === "sign-up";
 
-  async function enterWorkspace() {
-    const organizations = await authClient.organization.list();
-    if (organizations.error) throw new Error(organizations.error.message);
-    const organization = organizations.data?.[0];
-    if (organization) {
-      const active = await authClient.organization.setActive({
-        organizationId: organization.id,
-      });
-      if (active.error) throw new Error(active.error.message);
-    }
-    router.replace("/");
-    router.refresh();
-  }
-
   async function attempt(
     kind: "email" | "google",
     action: () => Promise<void>,
@@ -74,7 +60,6 @@ export function SignIn() {
   }
 
   function google() {
-    // Redirects to Google; the workspace gate picks the team on return.
     void attempt("google", async () => {
       const result = await authClient.signIn.social({
         provider: "google",
@@ -99,7 +84,8 @@ export function SignIn() {
           })
         : await authClient.signIn.email(credentials);
       if (result.error) throw new Error(result.error.message);
-      await enterWorkspace();
+      router.replace("/");
+      router.refresh();
       setPending("");
     });
   }

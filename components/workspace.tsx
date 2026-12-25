@@ -285,7 +285,7 @@ export default function Workspace({
     <div className="flex h-dvh">
       <Sidebar
         open={sidebar}
-        teamName={state.teamName}
+        teamId={teamId}
         page={page}
         projectId={projectId}
         projects={state.projects}

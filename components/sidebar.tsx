@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import type { Project } from "@/lib/workspace";
 import { Avatar } from "./issue-meta";
 import { UserMenu } from "./user-menu";
+import { WorkspaceMenu } from "./workspace-menu";
 
 export const pages = [
   "inbox",
@@ -86,7 +87,7 @@ function NavItem({
 
 export function Sidebar({
   open,
-  teamName,
+  teamId,
   page,
   projectId,
   projects,
@@ -101,7 +102,7 @@ export function Sidebar({
   onSettings,
 }: {
   open: boolean;
-  teamName: string;
+  teamId: string;
   page: Page;
   projectId: string;
   projects: Project[];
@@ -124,13 +125,11 @@ export function Sidebar({
         !open && "max-[700px]:hidden",
       )}
     >
-      <div className="mb-2 flex items-center gap-2 px-1.5">
-        <span className="grid size-[22px] place-items-center rounded-md bg-primary text-xs font-semibold text-primary-foreground">
-          {teamName[0]?.toUpperCase()}
-        </span>
-        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">
-          {teamName}
-        </span>
+      <div className="mb-2 flex items-center gap-1">
+        <WorkspaceMenu
+          teamId={teamId}
+          onSwitched={() => onNavigate("issues")}
+        />
         <button
           type="button"
           aria-label="Create issue"
